@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Lost &amp; Found Portal</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f0f2f5;
+            color: #222;
+        }
+        header {
+            background: #1a3c6e;
+            color: #fff;
+            padding: 18px 24px;
+        }
+        header h1 { font-size: 22px; }
+        header p  { font-size: 13px; opacity: .85; margin-top: 4px; }
+        main { max-width: 1150px; margin: 20px auto; padding: 0 16px; }
+        .card {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .card h2 { font-size: 17px; margin-bottom: 12px; color: #1a3c6e; }
+        form .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        label { font-size: 13px; display: block; margin-bottom: 4px; font-weight: bold; }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #bbb;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        textarea { grid-column: 1 / -1; }
+        .full { grid-column: 1 / -1; }
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 5px;
+            font-size: 13px;
+            cursor: pointer;
+            color: #fff;
+            background: #1a3c6e;
+        }
+        button:hover { opacity: .9; }
+        button.claim   { background: #2e8b57; }
+        button.matches { background: #b8860b; }
+        button.delete  { background: #b22222; }
+        button.search  { background: #1a3c6e; }
+        .search-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        .search-row > div { flex: 1; min-width: 150px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 7px 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th { background: #1a3c6e; color: #fff; }
+        tr:nth-child(even) { background: #f7f9fc; }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #fff;
+        }
+        .lost    { background: #b22222; }
+        .found   { background: #1a3c6e; }
+        .open    { background: #b8860b; }
+        .claimed { background: #2e8b57; }
+        .msg { font-size: 13px; margin-top: 10px; }
+        .error { color: #b22222; }
+        .ok    { color: #2e8b57; }
+        #matchResults ul { margin: 8px 0 0 18px; font-size: 13px; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Campus Lost &amp; Found Portal</h1>
+    <p>Report a lost or found item, search the list, and claim what is yours.</p>
+</header>
+
+<main>
+    <!-- Report form -->
+    <div class="card">
+        <h2>Report an Item</h2>
+        <form id="reportForm">
+            <div class="grid">
+                <div>
+                    <label for="title">Title *</label>
+                    <input id="title" required placeholder="e.g. Black wallet">
+                </div>
+                <div>
+                    <label for="category">Category *</label>
+                    <input id="category" required placeholder="e.g. Wallet, ID Card, Bottle">
+                </div>
+                <div>
+                    <label for="type">Type *</label>
+                    <select id="type" required>
+                        <option value="">Select...</option>
+                        <option value="LOST">LOST</option>
+                        <option value="FOUND">FOUND</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="location">Location</label>
+                    <input id="location" placeholder="e.g. Lecture Hall 2">
+                </div>
+                <div>
+                    <label for="date">Date</label>
+                    <input id="date" type="date">
+                </div>
+                <div>
+                    <label for="contact">Contact *</label>
+                    <input id="contact" required placeholder="Phone or email">
+                </div>
+                <div class="full">
+                    <label for="description">Description</label>
+                    <textarea id="description" rows="2"
+                              placeholder="Colour, brand, anything that identifies the item"></textarea>
+                </div>
+            </div>
+            <br>
+            <button type="submit">Report Item</button>
+            <div id="formMsg" class="msg"></div>
+        </form>
+    </div>
+
+    <!-- Search and filter -->
+    <div class="card">
+        <h2>Search &amp; Filter</h2>
+        <div class="search-row">
+            <div>
+                <label for="keyword">Keyword</label>
+                <input id="keyword" placeholder="Search title or description">
+            </div>
+            <div>
+                <label for="filterType">Type</label>
+                <select id="filterType">
+                    <option value="">All</option>
+                    <option value="LOST">LOST</option>
+                    <option value="FOUND">FOUND</option>
+                </select>
+            </div>
+            <div>
+                <label for="filterStatus">Status</label>
+                <select id="filterStatus">
+                    <option value="">All</option>
+                    <option value="OPEN">OPEN</option>
+                    <option value="CLAIMED">CLAIMED</option>
+                </select>
+            </div>
+            <div style="flex:0;">
+                <button class="search" onclick="loadItems()">Search</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items table -->
+    <div class="card">
+        <h2>Reported Items</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th><th>Title</th><th>Category</th><th>Type</th><th>Location</th>
+                <th>Date</th><th>Description</th><th>Contact</th><th>Status</th><th>Actions</th>
+            </tr>
+            </thead>
+            <tbody id="itemsBody"></tbody>
+        </table>
+        <div id="matchResults"></div>
+    </div>
+</main>
+
+<script>
+const API = "/api/items";
+
+async function loadItems() {
+    const params = new URLSearchParams();
+    const keyword = document.getElementById("keyword").value.trim();
+    const type = document.getElementById("filterType").value;
+    const status = document.getElementById("filterStatus").value;
+    if (keyword) params.append("keyword", keyword);
+    if (type) params.append("type", type);
+    if (status) params.append("status", status);
+
+    const res = await fetch(API + "?" + params.toString());
+    const items = await res.json();
+    const tbody = document.getElementById("itemsBody");
+    tbody.innerHTML = "";
+    document.getElementById("matchResults").innerHTML = "";
+
+    items.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${item.id}</td>
+            <td>${item.title}</td>
+            <td>${item.category}</td>
+            <td><span class="badge ${item.type.toLowerCase()}">${item.type}</span></td>
+            <td>${item.location ?? ""}</td>
+            <td>${item.date ?? ""}</td>
+            <td>${item.description ?? ""}</td>
+            <td>${item.contact}</td>
+            <td><span class="badge ${item.status.toLowerCase()}">${item.status}</span></td>
+            <td>
+                <button class="claim"   onclick="claimItem(${item.id})">Claim</button>
+                <button class="matches" onclick="showMatches(${item.id})">Matches</button>
+                <button class="delete"  onclick="deleteItem(${item.id})">Delete</button>
+            </td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+document.getElementById("reportForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const msg = document.getElementById("formMsg");
+    msg.className = "msg";
+
+    const body = {
+        title: document.getElementById("title").value,
+        category: document.getElementById("category").value,
+        type: document.getElementById("type").value,
+        location: document.getElementById("location").value,
+        date: document.getElementById("date").value || null,
+        contact: document.getElementById("contact").value,
+        description: document.getElementById("description").value
+    };
+
+    const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+    });
+
+    if (res.status === 201) {
+        msg.classList.add("ok");
+        msg.textContent = "Item reported successfully with status OPEN.";
+        document.getElementById("reportForm").reset();
+        loadItems();
+    } else {
+        const data = await res.json();
+        msg.classList.add("error");
+        msg.textContent = data.message || "Could not report the item.";
+    }
+});
+
+async function claimItem(id) {
+    const res = await fetch(`${API}/${id}/claim`, { method: "PATCH" });
+    if (res.status === 409) {
+        alert("Item already claimed");
+    }
+    loadItems();
+}
+
+async function showMatches(id) {
+    const res = await fetch(`${API}/${id}/matches`);
+    const matches = await res.json();
+    const div = document.getElementById("matchResults");
+    if (matches.length === 0) {
+        div.innerHTML = '<p class="msg">No possible matches found.</p>';
+        return;
+    }
+    div.innerHTML = "<h2 style='margin-top:14px;'>Possible Matches</h2><ul>" +
+        matches.map(m =>
+            `<li>#${m.id} — <b>${m.title}</b> (${m.category}), ${m.location ?? "location not given"}, contact: ${m.contact}</li>`
+        ).join("") + "</ul>";
+}
+
+async function deleteItem(id) {
+    if (!confirm("Delete item #" + id + "?")) return;
+    await fetch(`${API}/${id}`, { method: "DELETE" });
+    loadItems();
+}
+
+// Load the full list on page open
+loadItems();
+</script>
+</body>
+</html>
